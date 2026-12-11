@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Video Pembelajaran Bilangan Bulat (2 Menit)</title>
+<meta name="claude:search" content="Video pembelajaran animasi berdurasi 2 menit tentang bilangan bulat untuk kelas VII. Ada narasi suara bahasa Indonesia dan teks, garis bilangan, perbandingan, penjumlahan, pengurangan, dan latihan soal cerita dengan karakter katak. Seperti video belajar matematika singkat.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9f6ee;--card:#fff;--ink:#17302a;--mute:#56706a;--line:#cfe3d8;--pos:#0e7c6b;--on:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a17;--card:#172622;--ink:#e6f2ee;--mute:#9bb5ad;--line:#2b4540;--pos:#4fd1b8;--on:#06201b}}
+:root[data-theme="dark"]{--bg:#0f1a17;--card:#172622;--ink:#e6f2ee;--mute:#9bb5ad;--line:#2b4540;--pos:#4fd1b8;--on:#06201b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:17px;line-height:1.5}
+main{max-width:860px;margin:0 auto;padding:16px 12px 40px}
+h1{font-size:1.5rem;font-weight:900;margin:0 0 10px}
+.stage{position:relative;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:#0f2f2b}
+canvas{display:block;width:100%;height:auto}
+.cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,30,27,.55)}
+.cover.hide{display:none}
+.big{width:84px;height:84px;border-radius:50%;border:0;background:var(--pos);color:var(--on);font-size:2rem;cursor:pointer}
+.cap{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;min-height:4.6em;font-weight:600}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button.b{font:inherit;font-weight:800;border:2px solid var(--pos);background:var(--pos);color:var(--on);border-radius:10px;padding:8px 16px;cursor:pointer}
+button.g{background:transparent;color:var(--pos)}
+button:focus-visible,input:focus-visible{outline:3px solid #ff9b66;outline-offset:2px}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--pos)}
+.tm{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:700}
+.note{color:var(--mute);font-size:.9rem;margin:6px 0 0}
+label{display:flex;gap:6px;align-items:center;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Bilangan Bulat dalam 2 Menit</h1>
+<div class="stage">
+<canvas id="cv" width="960" height="540" role="img" aria-label="Video animasi pembelajaran bilangan bulat"></canvas>
+<div class="cover" id="cover"><button class="big" id="bigPlay" aria-label="Putar video">▶</button></div>
+</div>
+<div class="cap" id="cap" aria-live="polite"></div>
+<div class="ctl">
+<button class="b" id="pp">Putar</button>
+<button class="b g" id="rs">Ulang</button>
+<input type="range" id="seek" min="0" max="120" step="0.1" value="0" aria-label="Posisi video">
+<span class="tm" id="tm">0:00 / 2:00</span>
+<label><input type="checkbox" id="snd" checked> Suara</label>
+</div>
+<p class="note" id="note">Tekan putar. Narasi suara memakai suara bawaan perangkat. Jika tidak ada suara, ikuti teks di atas.</p>
+</main>
+<script>
+var TOTAL=120,ST=[0,12,30,45,60,80,100,112];
+var NAR=[
+"Halo! Hari ini kita belajar bilangan bulat dalam dua menit. Ayo mulai bersama Kodok Bulat!",
+"Bilangan bulat terdiri dari bilangan negatif, nol, dan bilangan positif. Semuanya bisa kita letakkan pada garis bilangan. Ke kiri nol adalah bilangan negatif, ke kanan nol adalah bilangan positif.",
+"Dalam kehidupan sehari-hari, bilangan negatif muncul pada suhu di bawah nol, lantai basement, dan utang.",
+"Membandingkan itu mudah. Bilangan di sebelah kanan selalu lebih besar. Karena negatif lima ada di kiri negatif dua, maka negatif lima lebih kecil dari negatif dua.",
+"Sekarang penjumlahan. Tiga ditambah negatif lima. Mulai dari tiga, lalu melompat lima langkah ke kiri. Hasilnya negatif dua.",
+"Pengurangan. Dua dikurang negatif tiga. Ingat, mengurangi bilangan negatif sama dengan menambah. Jadi dua ditambah tiga, hasilnya lima.",
+"Latihan. Suhu negatif empat derajat naik tujuh derajat. Negatif empat ditambah tujuh sama dengan tiga.",
+"Itu ringkasannya. Sekarang coba game Lompat Katak untuk berlatih!"
+];
+var $=function(i){return document.getElementById(i)};
+var cv=$("cv"),c=cv.getContext("2d");
+var t=0,playing=false,last=0,cur=-1,voice=null;
+var PO="#4fd1b8",NE="#ff9b66",YE="#ffd166",WH="#ffffff";
+var sg=function(n){return n<0?"−"+Math.abs(n):""+n};
+var cl=function(x,a,b){return Math.max(a,Math.min(b,x))};
+var seg=function(lt,a,b){return cl((lt-a)/(b-a),0,1)};
+var X=function(v){return 480+v*58},Y=340;
+
+function T(s,x,y,sz,col,al,w,a){c.save();c.globalAlpha=a===undefined?1:a;c.fillStyle=col||WH;c.textAlign=al||"center";c.textBaseline="middle";c.font=(w||800)+" "+sz+"px Nunito,system-ui,sans-serif";c.fillText(s,x,y);c.restore()}
+function L(x1,y1,x2,y2,col,w){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.stroke()}
+function D(x,y,r,col){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=col;c.fill()}
+function frog(v,lift,sz){T("🐸",X(v),Y-52-(lift||0),sz||56,WH,"center",400)}
+function hop(a,b,p){var n=Math.abs(b-a);return {v:a+(b-a)*p,lift:Math.abs(Math.sin(p*n*Math.PI))*38}}
+function nl(k,ticks){
+ L(X(-6.5),Y,X(6.5),Y,"#9fb8b2",5);
+ for(var v=-6;v<=6;v++){
+  if(Math.abs(v)>k)continue;
+  var col=v<0?NE:v>0?PO:WH;
+  L(X(v),Y-12,X(v),Y+12,col,4);
+  if(ticks!==false)T(sg(v),X(v),Y+40,28,col,"center",800);
+ }
+}
+function head(s,lt,a){T(s,480,70,46,WH,"center",900,seg(lt,a||0,(a||0)+1))}
+
+var scenes=[
+function(lt){
+ var a=seg(lt,0,1.5);
+ T("Bilangan Bulat",480,210,84,WH,"center",900,a);
+ T("Belajar bersama Kodok Bulat",480,290,34,PO,"center",800,seg(lt,1.5,3));
+ T("Matematika Kelas VII",480,335,26,"#bcd3cd","center",600,seg(lt,2.5,4));
+ T("🐸",480,440,90,WH,"center",400,seg(lt,1,2.5));
+},
+function(lt,d){
+ head("Garis bilangan",lt);
+ nl(Math.floor(lt/0.8),true);
+ T("Negatif",X(-3.2),Y-110,34,NE,"center",900,seg(lt,5,6.5));
+ T("Nol",X(0),Y-110,34,WH,"center",900,seg(lt,8,9.5));
+ T("Positif",X(3.2),Y-110,34,PO,"center",900,seg(lt,11,12.5));
+ T("…, −3, −2, −1, 0, 1, 2, 3, …",480,470,34,YE,"center",800,seg(lt,14,16));
+},
+function(lt){
+ head("Dipakai sehari-hari",lt);
+ var it=[["🌡️","−3 °C","suhu di bawah nol",NE],["🛗","−2","lantai basement 2",NE],["💰","−10.000","utang sepuluh ribu",NE]];
+ it.forEach(function(o,i){
+  var a=seg(lt,1+i*4,2.5+i*4),x=170+i*310,y=300+(1-a)*30;
+  c.save();c.globalAlpha=a;c.fillStyle="rgba(255,255,255,.1)";c.fillRect(x-135,y-140,270,300);c.restore();
+  T(o[0],x,y-70,84,WH,"center",400,a);T(o[1],x,y+25,48,o[3],"center",900,a);T(o[2],x,y+85,24,"#cfe3dd","center",600,a);
+ });
+},
+function(lt){
+ head("Membandingkan",lt);
+ nl(6,true);
+ var a=seg(lt,2,3.5);
+ D(X(-5),Y,14,NE);D(X(-2),Y,14,PO);
+ T("−5",X(-5),Y-60,36,NE,"center",900,a);T("−2",X(-2),Y-60,36,PO,"center",900,a);
+ var p=seg(lt,5,8);
+ if(p>0){L(X(-5)+20,Y+85,X(-5)+20+(X(2)-X(-5)-40)*p,Y+85,YE,5);T("makin ke kanan, makin besar",X(-1.5),Y+120,24,YE,"center",700,p)}
+ T("−5 < −2",480,470,60,WH,"center",900,seg(lt,9,11));
+},
+function(lt){
+ head("Penjumlahan",lt);T("3 + (−5) = ?",480,140,52,YE,"center",900,seg(lt,1,2.5));
+ nl(6,true);
+ var p=seg(lt,5,13),h=hop(3,-2,p);frog(h.v,h.lift);
+ T("5 langkah ke kiri",480,215,28,NE,"center",700,seg(lt,3.5,5));
+ if(lt>14)T("= −2",480,470,64,NE,"center",900,seg(lt,14,15.5));
+},
+function(lt){
+ head("Pengurangan",lt);T("2 − (−3) = ?",480,140,52,YE,"center",900,seg(lt,1,2.5));
+ nl(6,true);
+ T("kurang negatif = tambah",480,215,28,PO,"center",700,seg(lt,4,5.5));
+ T("2 + 3",480,250,40,WH,"center",900,seg(lt,5.5,7));
+ var p=seg(lt,8,14),h=hop(2,5,p);frog(h.v,h.lift);
+ if(lt>15)T("= 5",480,470,64,PO,"center",900,seg(lt,15,16.5));
+},
+function(lt){
+ head("Latihan",lt);T("Suhu −4 °C naik 7 °C",480,140,44,YE,"center",900,seg(lt,1,2.5));
+ nl(6,true);
+ var p=seg(lt,4,9),h=hop(-4,3,p);frog(h.v,h.lift);
+ if(lt>9)T("−4 + 7 = 3 °C",480,470,56,PO,"center",900,seg(lt,9,10.5));
+},
+function(lt){
+ head("Ringkasan",lt);
+ var r=[["Kanan selalu lebih besar",PO],["Tambah negatif: geser ke kiri",NE],["Kurang negatif = tambah",YE]];
+ r.forEach(function(o,i){T(o[0],480,190+i*62,38,o[1],"center",800,seg(lt,1+i*1.6,2.4+i*1.6))});
+ T("Ayo main game Lompat Katak! 🐸",480,450,40,WH,"center",900,seg(lt,6,7.5));
+}
+];
+
+function sceneAt(x){var s=0;for(var i=0;i<ST.length;i++)if(x>=ST[i])s=i;return s}
+function draw(){
+ var g=c.createLinearGradient(0,0,0,540);g.addColorStop(0,"#0f2f2b");g.addColorStop(1,"#0a1f1c");
+ c.fillStyle=g;c.fillRect(0,0,960,540);
+ var s=sceneAt(Math.min(t,TOTAL-.001));scenes[s](t-ST[s],(ST[s+1]||TOTAL)-ST[s]);
+}
+function fmt(x){x=Math.floor(x);return Math.floor(x/60)+":"+("0"+(x%60)).slice(-2)}
+
+function pickVoice(){
+ if(!window.speechSynthesis)return;
+ var v=speechSynthesis.getVoices();
+ voice=v.filter(function(x){return /^id/i.test(x.lang)})[0]||null;
+ if(!voice)$("note").textContent="Perangkat ini belum punya suara bahasa Indonesia. Ikuti teks narasi di atas.";
+}
+if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function say(i){
+ if(!window.speechSynthesis)return;
+ speechSynthesis.cancel();
+ if(!$("snd").checked||!playing)return;
+ var u=new SpeechSynthesisUtterance(NAR[i]);u.lang="id-ID";u.rate=1.02;if(voice)u.voice=voice;
+ speechSynthesis.speak(u);
+}
+function setPlay(p){
+ playing=p;$("pp").textContent=p?"Jeda":(t>=TOTAL?"Putar lagi":"Putar");
+ $("cover").classList.toggle("hide",p||t>0);
+ if(p){if(t>=TOTAL)t=0;cur=-1}else if(window.speechSynthesis)speechSynthesis.cancel();
+}
+function tick(ts){
+ if(playing){t+=Math.min((ts-last)/1000,.1);if(t>=TOTAL){t=TOTAL;setPlay(false)}}
+ last=ts;
+ var s=sceneAt(Math.min(t,TOTAL-.001));
+ if(s!==cur){cur=s;$("cap").textContent=NAR[s];if(playing)say(s)}
+ draw();
+ $("seek").value=t;$("tm").textContent=fmt(t)+" / 2:00";
+ requestAnimationFrame(tick);
+}
+$("pp").addEventListener("click",function(){setPlay(!playing)});
+$("bigPlay").addEventListener("click",function(){setPlay(true)});
+$("rs").addEventListener("click",function(){t=0;cur=-1;setPlay(true)});
+$("seek").addEventListener("input",function(){t=+this.value;cur=-1;if(window.speechSynthesis)speechSynthesis.cancel()});
+$("snd").addEventListener("change",function(){if(!this.checked&&window.speechSynthesis)speechSynthesis.cancel();else if(playing)say(cur)});
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
